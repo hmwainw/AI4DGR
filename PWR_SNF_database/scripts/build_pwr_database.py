@@ -42,8 +42,7 @@ assert (ms['tHM_per_assembly'] == tHM).all()
 ms['I129_g_per_assembly'] = ms['I129_g_per_tHM'] * tHM
 
 samples = (ms.groupby('sample', as_index=False)
-             .first()[['sample', 'IE', 'BU', 'keff_discharge',
-                       'specific_power_W_per_gHM', 'tHM_per_assembly']]
+             .first()[['sample', 'IE', 'BU']]
              .rename(columns={'IE': 'IE_wt_pct_U235',
                               'BU': 'BU_MWd_per_kgHM'})
              .sort_values(['IE_wt_pct_U235', 'BU_MWd_per_kgHM'])
@@ -75,8 +74,6 @@ for q in ['decay_heat_W_per_tHM', 'decay_heat_W_per_assembly',
 print('samples', len(samples), 'cooling times', ms['cooling_y'].nunique())
 print('IE', samples.iloc[:, 1].min(), samples.iloc[:, 1].max(),
       'BU', samples.iloc[:, 2].min(), samples.iloc[:, 2].max())
-print('keff', samples['keff_discharge'].min(), samples['keff_discharge'].max(),
-      'sp', samples['specific_power_W_per_gHM'].unique()[:5])
 print(sorted(ms['cooling_y'].unique()))
 for t in [0, 1, 10, 100, 1000, 100000]:
     s = long[long.cooling_time_y == t]

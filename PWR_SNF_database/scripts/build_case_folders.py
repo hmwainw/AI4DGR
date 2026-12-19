@@ -1,5 +1,8 @@
 """Make one folder per PWR sample: OpenMC input deck + decay heat / I-129 CSV.
 
+The k-eff history (keff.csv) and per-case metadata were left out on purpose:
+the database holds decay heat and I-129 only.
+
 Usage: python build_case_folders.py MATRIX_DIR DB_DIR
   MATRIX_DIR  matrix_engaging (depletion/<Ref_PWR_IE..>/, matrix_summary.csv)
   DB_DIR      PWR_SNF_database (data/samples.csv, data/pwr_decay_heat_I129_long.csv)
@@ -29,7 +32,7 @@ for s in samples.itertuples(index=False):
     name = f'IE{ie:.2f}_BU{bu:.2f}'
     c = cases / name
     c.mkdir()
-    for f in ('geometry.xml', 'materials.xml', 'settings.xml', 'keff.csv'):
+    for f in ('geometry.xml', 'materials.xml', 'settings.xml'):
         shutil.copyfile(d / f, c / f)
     json.dump({
         'description': 'OpenMC depletion schedule: openmc.deplete.CoupledOperator '
@@ -48,12 +51,6 @@ for s in samples.itertuples(index=False):
         'particles': sch['particles'], 'batches': sch['batches'],
         'inactive': sch['inactive'],
     }, open(c / 'depletion_schedule.json', 'w'), indent=1)
-    json.dump({'sample': s.sample, 'reactor': 'Ref_PWR (AP1000-type pin cell)',
-               'IE_wt_pct_U235': ie, 'BU_MWd_per_kgHM': bu,
-               'keff_discharge': s.keff_discharge,
-               'specific_power_W_per_gHM': s.specific_power_W_per_gHM,
-               'tHM_per_assembly': s.tHM_per_assembly},
-              open(c / 'case.json', 'w'), indent=1)
     t = long[long['sample'] == s.sample].sort_values('cooling_time_y')
     assert len(t) == 41
     t[['cooling_time_y', 'decay_heat_W_per_tHM', 'decay_heat_W_per_assembly',

@@ -28,8 +28,6 @@ cases/IE3.01_BU40.42/
   materials.xml             OpenMC materials: fresh UO2 fuel at this enrichment, cladding, water
   settings.xml              OpenMC settings: 5,000 particles x 110 batches (10 inactive)
   depletion_schedule.json   burnup steps and power of the depletion, to this discharge burnup
-  case.json                 sample ID, IE, BU, k-eff at discharge, specific power, tHM per assembly
-  keff.csv                  k-eff after each depletion step
   decay_heat_I129.csv       decay heat and I-129 vs cooling time (41 cooling times)
 ```
 
@@ -37,7 +35,7 @@ All 100 cases in one place:
 
 ```
 data/
-  samples.csv                          one row per case: IE, BU, k-eff at discharge, ...
+  samples.csv                          one row per case: sample ID, IE, BU
   pwr_decay_heat_I129_long.csv         all cases, one row per (case, cooling time)
   pwr_decay_heat_W_per_tHM.csv         wide table: one row per case, one column per cooling time
   pwr_decay_heat_W_per_assembly.csv    wide table
@@ -64,9 +62,6 @@ every table the rows are sorted by initial enrichment, then by burnup.
 | `decay_heat_W_per_assembly` | W | decay heat of one assembly (0.46 tHM) |
 | `I129_g_per_tHM` | g/tHM | I-129 mass per tonne of initial heavy metal |
 | `I129_g_per_assembly` | g | I-129 mass in one assembly (0.46 tHM) |
-| `keff_discharge` | – | k-infinity of the pin cell at discharge (`samples.csv`) |
-| `specific_power_W_per_gHM` | W/gHM | power during irradiation (`samples.csv`) |
-| `tHM_per_assembly` | tHM | heavy-metal mass assumed per assembly (`samples.csv`) |
 
 In the wide tables, the columns after `IE_wt_pct_U235`, `BU_MWd_per_kgHM` and
 `sample` are the cooling times in years: `0, 0.1, 0.25, ..., 100000`.

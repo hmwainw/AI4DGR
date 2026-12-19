@@ -1,9 +1,0 @@
-{
- "sample": "S0067",
- "reactor": "Ref_PWR (AP1000-type pin cell)",
- "IE_wt_pct_U235": 4.32,
- "BU_MWd_per_kgHM": 54.74,
- "keff_discharge": 0.835835,
- "specific_power_W_per_gHM": 39.2497,
- "tHM_per_assembly": 0.46
-}
