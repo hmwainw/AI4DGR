@@ -18,20 +18,39 @@ sample is a separate depletion calculation.
 
 ## Files
 
+Each case has its own folder, named after its initial enrichment and
+discharge burnup, for example `cases/IE3.01_BU40.42/`. The folder holds the
+OpenMC input deck and the results of that case:
+
+```
+cases/IE3.01_BU40.42/
+  geometry.xml              OpenMC geometry: pin cell, reflective boundaries
+  materials.xml             OpenMC materials: fresh UO2 fuel at this enrichment, cladding, water
+  settings.xml              OpenMC settings: 5,000 particles x 110 batches (10 inactive)
+  depletion_schedule.json   burnup steps and power of the depletion, to this discharge burnup
+  case.json                 sample ID, IE, BU, k-eff at discharge, specific power, tHM per assembly
+  keff.csv                  k-eff after each depletion step
+  decay_heat_I129.csv       decay heat and I-129 vs cooling time (41 cooling times)
+```
+
+All 100 cases in one place:
+
 ```
 data/
-  samples.csv                          one row per sample: IE, BU, k-eff at discharge, ...
-  pwr_decay_heat_I129_long.csv         all outputs, one row per (sample, cooling time)
-  pwr_decay_heat_W_per_tHM.csv         wide table: one row per sample, one column per cooling time
+  samples.csv                          one row per case: IE, BU, k-eff at discharge, ...
+  pwr_decay_heat_I129_long.csv         all cases, one row per (case, cooling time)
+  pwr_decay_heat_W_per_tHM.csv         wide table: one row per case, one column per cooling time
   pwr_decay_heat_W_per_assembly.csv    wide table
   pwr_I129_g_per_tHM.csv               wide table
   pwr_I129_g_per_assembly.csv          wide table
 scripts/
   example_usage.py                     reading, look-up and a fitted interpolation in (IE, BU)
-  build_pwr_database.py                how the CSV files were made from the OpenMC outputs
+  build_pwr_database.py                how the data/ tables were made from the OpenMC outputs
+  build_case_folders.py                how the case folders were made from the OpenMC runs
 ```
 
-In every table the rows are sorted by initial enrichment, then by burnup.
+The values in `cases/*/decay_heat_I129.csv` and in `data/` are the same. In
+every table the rows are sorted by initial enrichment, then by burnup.
 
 ### Column definitions
 
@@ -56,6 +75,8 @@ In the wide tables, the columns after `IE_wt_pct_U235`, `BU_MWd_per_kgHM` and
 
 ```python
 import pandas as pd
+
+one = pd.read_csv("cases/IE3.01_BU40.42/decay_heat_I129.csv")   # one case
 
 dh = pd.read_csv("data/pwr_decay_heat_W_per_assembly.csv",
                  index_col=["IE_wt_pct_U235", "BU_MWd_per_kgHM", "sample"])
@@ -99,7 +120,9 @@ It grows by 0.6–1.1 % in the first year as the short-lived precursors decay.
   The first 112 days use short steps (Xe/Sm build-up), followed by steps of
   2 MWd/kgHM, with the last step ending exactly at the discharge burnup.
 - **Transport:** 5,000 particles × 110 batches (10 inactive) at every
-  depletion step.
+  depletion step. Reaction rates in the "hybrid" mode: fission and (n,γ) are
+  tallied directly for 39 important actinides and fission products, and all
+  other rates come from a 709-group (CCFE-709) flux.
 - **Cooling:** the discharged fuel is decayed with the chain decay data
   (CRAM). The decay heat is the total from all nuclides of the fuel in the
   depletion chain.
@@ -108,6 +131,41 @@ It grows by 0.6–1.1 % in the first year as the short-lived precursors decay.
 The values are point results from one Monte Carlo run per sample. No
 statistical uncertainty is attached. The burnup–enrichment sampling, not the
 Monte Carlo noise, dominates the spread across samples.
+
+## Input deck of a case
+
+The XML files in each case folder are the OpenMC inputs of that run, at the
+fresh-fuel state. The depletion was run with the OpenMC Python API, with these
+settings:
+
+```python
+import openmc, openmc.deplete as dep
+
+model = openmc.Model.from_xml("geometry.xml", "materials.xml", "settings.xml")
+op = dep.CoupledOperator(
+    model, "chain_endfb80_pwr.xml",
+    reaction_rate_mode="flux",
+    reaction_rate_opts={"energies": openmc.mgxs.GROUP_STRUCTURES["CCFE-709"],
+                        "reactions": ["fission", "(n,gamma)"],
+                        "nuclides": DIRECT_NUCLIDES})
+# timesteps and power from depletion_schedule.json
+dep.CECMIntegrator(op, timesteps, power=power).integrate()
+```
+
+`DIRECT_NUCLIDES` are the 39 nuclides whose fission and (n,γ) rates were
+tallied directly: U234, U235, U236, U238, Np237, Pu238, Pu239, Pu240, Pu241,
+Pu242, Am241, Am242_m1, Am243, Cm244, Cm245, Xe135, Sm149, Sm151, Sm152,
+Gd155, Gd157, Rh103, Cs133, Nd143, Nd145, Eu153, Eu155, Tc99, Ag109, Pm147,
+Xe131, Kr83, Mo95, Ru101, Pd105, In115, Cd113, Eu154, Sm147. The `timesteps`
+are burnup increments in MWd/kg, and `power` is in W for the 1 cm tall pin
+cell. The nuclear data are the ENDF/B-VIII.0 HDF5 library (`lib80x`) and the
+chain `chain_endfb80_pwr.xml`, both from https://openmc.org. One depletion
+took about 1 hour on 32 cores.
+
+After the last step, the fuel composition was decayed with the decay
+matrix of the same chain (CRAM48), one cooling interval after the other. At
+each cooling time, the decay heat is Σ λᵢ Nᵢ Qᵢ over all nuclides of the fuel,
+with Qᵢ the chain decay energy, divided by the initial heavy-metal mass.
 
 ## Limits
 
