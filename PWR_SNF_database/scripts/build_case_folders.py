@@ -53,9 +53,10 @@ for s in samples.itertuples(index=False):
     }, open(c / 'depletion_schedule.json', 'w'), indent=1)
     t = long[long['sample'] == s.sample].sort_values('cooling_time_y')
     assert len(t) == 41
-    t[['cooling_time_y', 'decay_heat_W_per_tHM', 'decay_heat_W_per_assembly',
-       'I129_g_per_tHM', 'I129_g_per_assembly']].to_csv(
-        c / 'decay_heat_I129.csv', index=False, float_format='%.6g')
+    t[['cooling_time_y', 'decay_heat_W_per_tHM', 'decay_heat_W_per_assembly']].to_csv(
+        c / 'decay_heat.csv', index=False, float_format='%.6g')
+    t[['cooling_time_y', 'I129_g_per_tHM', 'I129_g_per_assembly']].to_csv(
+        c / 'I129.csv', index=False, float_format='%.6g')
     index.append({'case_folder': f'cases/{name}', 'sample': s.sample,
                   'IE_wt_pct_U235': ie, 'BU_MWd_per_kgHM': bu,
                   'depletion_dir': str(d)})

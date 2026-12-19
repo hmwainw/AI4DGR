@@ -28,7 +28,8 @@ cases/IE3.01_BU40.42/
   materials.xml             OpenMC materials: fresh UO2 fuel at this enrichment, cladding, water
   settings.xml              OpenMC settings: 5,000 particles x 110 batches (10 inactive)
   depletion_schedule.json   burnup steps and power of the depletion, to this discharge burnup
-  decay_heat_I129.csv       decay heat and I-129 vs cooling time (41 cooling times)
+  decay_heat.csv            decay heat vs cooling time (W/tHM, W/assembly; 41 cooling times)
+  I129.csv                  I-129 mass vs cooling time (g/tHM, g/assembly; 41 cooling times)
 ```
 
 All 100 cases in one place:
@@ -47,7 +48,8 @@ scripts/
   build_case_folders.py                how the case folders were made from the OpenMC runs
 ```
 
-The values in `cases/*/decay_heat_I129.csv` and in `data/` are the same. In
+The values in `cases/*/decay_heat.csv`, `cases/*/I129.csv` and in `data/`
+are the same. In
 every table the rows are sorted by initial enrichment, then by burnup.
 
 ### Column definitions
@@ -71,7 +73,8 @@ In the wide tables, the columns after `IE_wt_pct_U235`, `BU_MWd_per_kgHM` and
 ```python
 import pandas as pd
 
-one = pd.read_csv("cases/IE3.01_BU40.42/decay_heat_I129.csv")   # one case
+heat = pd.read_csv("cases/IE3.01_BU40.42/decay_heat.csv")   # one case
+i129 = pd.read_csv("cases/IE3.01_BU40.42/I129.csv")
 
 dh = pd.read_csv("data/pwr_decay_heat_W_per_assembly.csv",
                  index_col=["IE_wt_pct_U235", "BU_MWd_per_kgHM", "sample"])
